@@ -1,0 +1,89 @@
+[
+  {
+    "name": "Preserve the existing public church website",
+    "sanity": true,
+    "viewport": "desktop",
+    "covers": [
+      "existing homepage sections",
+      "church branding",
+      "responsive public navigation",
+      "existing church identity and address"
+    ],
+    "description": "Confirms the Part 1 public website remains available after adding administration.",
+    "steps": [
+      "Open the root website URL",
+      "Navigate to Services, Events, Sermons, Gallery and Contact"
+    ],
+    "expected": "The existing CCC New Glory International public website and its blue, white and gold identity remain intact."
+  },
+  {
+    "name": "Protect the administrator route",
+    "viewport": "desktop",
+    "covers": [
+      "Supabase email-password sign-in",
+      "administrator allow-list",
+      "unauthorized account rejection",
+      "no public registration"
+    ],
+    "description": "Checks that the admin area requires a valid Supabase user with an active administrators record.",
+    "steps": [
+      "Open /admin while signed out",
+      "Sign in with a normal non-admin Supabase account"
+    ],
+    "expected": "The visitor sees the sign-in screen and non-admin accounts are signed out and denied access."
+  },
+  {
+    "name": "Manage and publish church content in its matching section",
+    "viewport": "desktop",
+    "covers": [
+      "event create and edit",
+      "publish and unpublish",
+      "sermon and announcement management",
+      "gallery uploads",
+      "service schedule management",
+      "published content appears inside matching original section",
+      "no duplicate dynamic content block at page top"
+    ],
+    "description": "Checks administrator publishing and confirms each content type renders inside its original public website section.",
+    "steps": [
+      "Sign in as an active administrator",
+      "Publish a sermon, gallery photo, announcement and service schedule",
+      "Open the public Sermons, Gallery, Services and Events sections"
+    ],
+    "expected": "Published items appear within their matching original sections, and no second content list is inserted above the homepage."
+  },
+  {
+    "name": "Submit and manage a church contact message",
+    "viewport": "mobile",
+    "covers": [
+      "public contact form validation",
+      "contact message persistence",
+      "admin inbox",
+      "mark as read",
+      "message deletion"
+    ],
+    "description": "Checks that the public form saves messages and administrators can manage them.",
+    "steps": [
+      "Submit a valid message through the public contact form",
+      "Sign in to the admin dashboard",
+      "Open Contact messages",
+      "Mark the message as read"
+    ],
+    "expected": "The message is saved, visible in the administrator inbox and can be marked read."
+  },
+  {
+    "name": "Open Facebook from the livestream section",
+    "viewport": "mobile",
+    "covers": [
+      "livestream section Facebook destination",
+      "external link opens in a new tab"
+    ],
+    "description": "Checks that the livestream call-to-action takes visitors to the church Facebook page without changing the rest of the church website.",
+    "steps": [
+      "Open the public homepage",
+      "Scroll to the livestream section",
+      "Select Visit Facebook"
+    ],
+    "expected": "The CCC New Glory International Facebook page opens in a new tab and the church website remains open."
+  }
+]
