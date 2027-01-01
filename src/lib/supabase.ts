@@ -1,3 +1,4 @@
+
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 export type SupabaseConfig = {
@@ -7,16 +8,23 @@ export type SupabaseConfig = {
 
 const CONFIG_KEY = 'ccc-new-glory-supabase-config';
 
+const PUBLIC_SUPABASE_CONFIG: SupabaseConfig = {
+  url: 'https://ephsdrtbznuhaxbqbzqs.supabase.co',
+  anonKey: 'sb_publishable_ADphZMjhF3eoHiSNt_UFvQ_eJ599NMp',
+};
+
 export function readSupabaseConfig(): SupabaseConfig | null {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as SupabaseConfig;
-    if (!value.url || !value.anonKey) return null;
-    return value;
+    if (raw) {
+      const value = JSON.parse(raw) as SupabaseConfig;
+      if (value.url && value.anonKey) return value;
+    }
   } catch {
-    return null;
+    // Use public configuration if local storage is unavailable.
   }
+
+  return PUBLIC_SUPABASE_CONFIG;
 }
 
 export function saveSupabaseConfig(config: SupabaseConfig) {
@@ -33,13 +41,20 @@ let clientKey = '';
 export function getSupabase(): SupabaseClient | null {
   const config = readSupabaseConfig();
   if (!config) return null;
+
   const key = config.url + '|' + config.anonKey;
+
   if (!client || clientKey !== key) {
     client = createClient(config.url, config.anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
     });
     clientKey = key;
   }
+
   return client;
 }
 

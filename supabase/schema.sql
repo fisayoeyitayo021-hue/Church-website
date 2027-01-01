@@ -54,8 +54,10 @@ create table if not exists public.sermons (
 );
 create table if not exists public.gallery_images (
   id uuid primary key default gen_random_uuid(), title text not null, category text,
-  image_url text not null, alt_text text, is_published boolean not null default false,
-  created_by uuid references auth.users(id) on delete set null,
+  image_url text not null, alt_text text,
+display_order integer not null default 0,
+is_published boolean not null default false,
+created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table if not exists public.announcements (
@@ -65,10 +67,11 @@ create table if not exists public.announcements (
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table if not exists public.service_schedules (
-  id uuid primary key default gen_random_uuid(), name text not null, day_of_week text,
-  start_time time, end_time time, description text,
-  is_published boolean not null default false, created_by uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+    id uuid primary key default gen_random_uuid(), name text not null, day_of_week text,
+    recurrence_rule text not null default 'weekly',
+    start_time time, end_time time, description text,
+    is_published boolean not null default false, created_by uuid references auth.users(id) on delete set null,
+    created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table if not exists public.livestream_information (
   id uuid primary key default gen_random_uuid(), title text not null default 'CCC New Glory International',
@@ -159,7 +162,7 @@ create policy "admins delete church media" on storage.objects for delete to auth
 -- Record administrator activity for the dashboard's recent activity feed.
 create or replace function public.log_church_admin_activity()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 declare
   changed_id uuid;
   action_name text;
@@ -183,12 +186,12 @@ begin
 end;
 $;
 
-do $ declare t text; begin
+do $$ declare t text; begin
   foreach t in array array['church_information','shepherd_information','events','sermons','gallery_images','announcements','service_schedules','livestream_information','contact_messages'] loop
     execute format('drop trigger if exists log_church_admin_activity on public.%I', t);
     execute format('create trigger log_church_admin_activity after insert or update or delete on public.%I for each row execute function public.log_church_admin_activity()', t);
   end loop;
-end $;
+end $$;
 
 -- Bootstrap: after creating the first user in Authentication > Users, run:
 -- insert into public.administrators (user_id, display_name, role)

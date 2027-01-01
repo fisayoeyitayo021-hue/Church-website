@@ -1,6 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminApp from './AdminApp';
-import { usePublicChurchData, PublicAnnouncements, PublicEventCards, PublicSermonCards, PublicGalleryGrid, PublicServiceCards, PublicContactForm } from './PublicChurchContent';
+import './public-updates.css';
+import {
+  usePublicChurchData,
+  PublicAnnouncements,
+  PublicEventCards,
+  PublicSermonCards,
+  PublicGalleryGrid,
+    PublicHistoryGallery,
+  PublicProjects,
+  PublicServiceCards,
+  PublicContactForm,
+} from './PublicChurchContent';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -8,37 +19,28 @@ import {
   X,
   Play,
   MapPin,
-  Clock3,
-  CalendarDays,
-  BookOpen,
   HeartHandshake,
   Cross,
   Sparkles,
-  Youtube,
   Facebook,
-  Instagram,
   Mail,
   Phone,
   MessageCircle,
-  ChevronDown,
-  ShieldCheck,
-  Church,
-  Music2,
   Camera,
   Radio,
   Search,
   ExternalLink,
-  Compass,
-  Quote,
-  Crown,
   Users,
 } from 'lucide-react';
 
 const address = '51, Adisa Akintoye Street, Ketu, Lagos State, Nigeria';
+
 const navItems = [
   ['Home', 'home'],
   ['About Us', 'about'],
   ['Our Shepherd', 'shepherd'],
+  ['Our History', 'history'],
+  ['Church Projects', 'projects'],
   ['Services', 'services'],
   ['Events', 'events'],
   ['Sermons', 'sermons'],
@@ -81,11 +83,88 @@ function SectionEyebrow({ children }: { children: React.ReactNode }) {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeFilter, setActiveFilter] = useState('All');
   const [sermonSearch, setSermonSearch] = useState('');
-  const [notice, setNotice] = useState('');
+  const [showBackTop, setShowBackTop] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const publicContent = usePublicChurchData();
 
+  const churchAddress = publicContent.churchInfo?.address || address;
+  const churchPhone = String(publicContent.churchInfo?.phone || '').trim();
+  const churchWhatsapp = String(publicContent.churchInfo?.whatsapp || '').trim();
+  const facebookUrl =
+    publicContent.churchInfo?.facebook_url ||
+    'https://www.facebook.com/share/1C4Wu79e7P/?mibextid=wwXIfr';
+
+  const eventItems = publicContent.events;
+
+  useEffect(() => {
+  const onScroll = () => setShowBackTop(window.scrollY > 400);
+
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const prefersReducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
+
+  let revealObserver: IntersectionObserver | undefined;
+  let activeObserver: IntersectionObserver | undefined;
+
+  if ('IntersectionObserver' in window) {
+    if (!prefersReducedMotion) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              revealObserver?.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+
+      document.querySelectorAll('main > section:not(.hero)').forEach((section) => {
+        section.classList.add('scroll-reveal');
+        revealObserver?.observe(section);
+      });
+    }
+
+    activeObserver = new IntersectionObserver(
+      (entries) => {
+        const visibleSections = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+        if (visibleSections.length > 0) {
+          const sectionId = visibleSections[0].target.id;
+
+          if (sectionId) {
+            setActiveSection(sectionId);
+          }
+        }
+      },
+      {
+        rootMargin: '-15% 0px -65% 0px',
+        threshold: [0, 0.1, 0.25, 0.5, 0.75],
+      }
+    );
+
+    navItems.forEach(([, id]) => {
+      const section = document.getElementById(id);
+
+      if (section) {
+        activeObserver?.observe(section);
+      }
+    });
+  }
+
+  return () => {
+    window.removeEventListener('scroll', onScroll);
+    revealObserver?.disconnect();
+    activeObserver?.disconnect();
+  };
+}, []);
   const goTo = (id: string) => {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -93,26 +172,42 @@ function App() {
 
   if (window.location.pathname.startsWith('/admin')) return <AdminApp />;
 
+  const filteredSermons = publicContent.sermons.filter((item) => {
+    const query = sermonSearch.toLowerCase().trim();
+    return (
+      !query ||
+      `${item.title || ''} ${item.preacher || ''} ${item.description || ''}`
+        .toLowerCase()
+        .includes(query)
+    );
+  });
+
   return (
     <div className="site-shell">
       <div className="topline">
-        <span>
-          ✦ &nbsp; A PLACE OF WORSHIP, PRAYER, FAITH AND DIVINE ENCOUNTER
-        </span>
+        <span>✦ &nbsp; A PLACE OF WORSHIP, PRAYER, FAITH AND DIVINE ENCOUNTER</span>
         <span className="topline-address">
           <MapPin size={13} /> Ketu, Lagos, Nigeria
         </span>
       </div>
+
       <header className="site-header">
         <Brand />
         <nav
-          className={menuOpen ? 'nav-open' : ''}
-          aria-label="Main navigation"
-        >
+  id="main-navigation"
+  className={menuOpen ? 'nav-open' : ''}
+  aria-label="Main navigation"
+>
           {navItems.map(([label, id]) => (
-            <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)}>
-              {label}
-            </a>
+           <a
+  key={id}
+  href={`#${id}`}
+  className={activeSection === id ? 'active' : ''}
+  aria-current={activeSection === id ? 'location' : undefined}
+  onClick={() => setMenuOpen(false)}
+>
+  {label}
+</a>
           ))}
         </nav>
         <a className="nav-live" href="#live">
@@ -122,13 +217,36 @@ function App() {
           className="menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+          aria-controls="main-navigation"
         >
           {menuOpen ? <X /> : <Menu />}
         </button>
       </header>
 
-      <main>
-        <section className="hero" id="home">
+     <main>
+  {publicContent.loading && (
+    <div className="public-loading" role="status" aria-live="polite">
+      <span className="loading-spinner" aria-hidden="true" />
+      <span>Loading church information...</span>
+    </div>
+  )}
+
+  {publicContent.error && (
+    <div className="public-error" role="alert">
+      <p>{publicContent.error}</p>
+      <button
+        type="button"
+        className="btn btn-gold"
+        onClick={publicContent.retry}
+        disabled={publicContent.loading}
+      >
+        {publicContent.loading ? 'Retrying...' : 'Try Again'}
+      </button>
+    </div>
+  )}
+
+  <section className="hero" id="home">
           <div className="hero-pattern" />
           <div className="hero-orbit orbit-one" />
           <div className="hero-orbit orbit-two" />
@@ -168,21 +286,38 @@ function App() {
             <span>FAITH · FELLOWSHIP · TRANSFORMATION</span>
           </div>
         </section>
+
         <PublicAnnouncements items={publicContent.announcements} />
 
         <section className="welcome section-pad" id="about">
           <div className="welcome-image">
-            <div className="image-frame">
-              <div className="frame-symbol">
-                <Church size={48} />
-              </div>
-              <span>OUR CHURCH COMMUNITY</span>
+            <div className="image-frame community-photo-frame">
+              {publicContent.photos.find(
+                (photo) => String(photo.category || '').toLowerCase() === 'community',
+              ) ? (
+                <img
+                  src={
+                    publicContent.photos.find(
+                      (photo) => String(photo.category || '').toLowerCase() === 'community',
+                    )!.image_url
+                  }
+                  alt="CCC New Glory International church community"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="community-photo-empty">
+                  <Users size={42} />
+                  <strong>OUR CHURCH COMMUNITY</strong>
+                  <small>Add a photo in Admin → Gallery → Community</small>
+                </div>
+              )}
             </div>
             <div className="image-caption">
               <span className="caption-cross">✦</span>
               <span>Worship. Prayer. Fellowship.</span>
             </div>
           </div>
+
           <div className="welcome-copy">
             <SectionEyebrow>WHO WE ARE</SectionEyebrow>
             <h2>
@@ -247,13 +382,20 @@ function App() {
               Connect with the church <ArrowRight size={17} />
             </a>
           </div>
+
           <div className="shepherd-portrait">
             <div className="portrait-border">
               <img
                 className="portrait-photo"
                 src="/resources/prophet-tijesuni-adenuga.jpeg"
                 alt="Prophet Tijesuni Adenuga, Shepherd of CCC New Glory International"
-                style={{ width: '100%', height: '390px', objectFit: 'cover', objectPosition: 'center top', display: 'block' }}
+                style={{
+                  width: '100%',
+                  height: '390px',
+                  objectFit: 'cover',
+                  objectPosition: 'center top',
+                  display: 'block',
+                }}
               />
               <div className="portrait-plaque">
                 <span>THE SHEPHERD</span>
@@ -270,6 +412,9 @@ function App() {
           </div>
         </section>
 
+        <PublicHistoryGallery items={publicContent.photos} />
+        <PublicProjects items={publicContent.projects} />
+
         <section className="services section-pad" id="services">
           <div className="section-heading centered">
             <SectionEyebrow>GATHER WITH US</SectionEyebrow>
@@ -281,49 +426,7 @@ function App() {
               and grow with us.
             </p>
           </div>
-          {publicContent.services.length > 0 ? <PublicServiceCards items={publicContent.services} /> : <div className="service-grid">
-            {[
-              [
-                <Church />,
-                'Sunday Worship Service',
-                'A time of praise, worship, prayer and the teaching of God’s Word.',
-              ],
-              [
-                <Music2 />,
-                'Midweek Service',
-                'Gather with us for a refreshing time in God’s presence.',
-              ],
-              [
-                <BookOpen />,
-                'Bible Study',
-                'Grow in understanding through the study of Scripture.',
-              ],
-              [
-                <HeartHandshake />,
-                'Prayer Meetings',
-                'Join us as we come together in prayer and intercession.',
-              ],
-              [
-                <Sparkles />,
-                'Special Prophetic Services',
-                'Special gatherings dedicated to prayer and spiritual encouragement.',
-              ],
-            ].map(([icon, title, desc], i) => (
-              <article className="service-card" key={String(title)}>
-                <div className="service-icon">{icon as React.ReactNode}</div>
-                <span className="service-number">0{i + 1}</span>
-                <h3>{title as string}</h3>
-                <p>{desc as string}</p>
-                <div className="service-time">
-                  <Clock3 size={14} /> Day & time to be announced
-                </div>
-              </article>
-            ))}
-          </div>}
-          {publicContent.services.length === 0 && <p className="schedule-note">
-            <CalendarDays size={16} /> Official weekly service days and times
-            will be published here once confirmed by the church.
-          </p>}
+          <PublicServiceCards items={publicContent.services} />
         </section>
 
         <section className="events section-pad" id="events">
@@ -335,15 +438,11 @@ function App() {
               </h2>
             </div>
             <p>
-              Special programmes, celebrations and moments of fellowship at New
-              Glory.
+              Special programmes, celebrations and moments of fellowship at
+              New Glory.
             </p>
           </div>
-          {publicContent.events.length > 0 ? <PublicEventCards items={publicContent.events} /> : <div className="empty-event">
-            <div className="empty-icon"><CalendarDays size={27} /></div>
-            <div><strong>New programmes will be announced soon.</strong><p>Check back for event flyers, dates, times and programme details.</p></div>
-            <span className="empty-line" />
-          </div>}
+          <PublicEventCards items={eventItems} />
         </section>
 
         <section className="verse-band">
@@ -355,9 +454,6 @@ function App() {
             and a light to my path.”
           </blockquote>
           <span className="verse-reference">PSALM 119:105</span>
-          <span className="verse-edit">
-            Bible verse section · editable by church administrator
-          </span>
         </section>
 
         <section className="sermons section-pad" id="sermons">
@@ -368,26 +464,36 @@ function App() {
                 Sermons & <em>Messages</em>
               </h2>
             </div>
-            <p>
-              Watch, listen and revisit messages from our worship gatherings.
-            </p>
+            <p>Watch, listen and revisit messages from our worship gatherings.</p>
           </div>
           <div className="sermon-tools">
             <div className="search-box">
               <Search size={17} />
               <input
                 value={sermonSearch}
-                onChange={e => setSermonSearch(e.target.value)}
+                onChange={(event) => setSermonSearch(event.target.value)}
                 placeholder="Search sermons"
               />
             </div>
             <span>VIDEO LIBRARY</span>
           </div>
-          {publicContent.sermons.length > 0 ? <PublicSermonCards items={publicContent.sermons.filter(item => !sermonSearch || `${item.title} ${item.preacher || ''} ${item.description || ''}`.toLowerCase().includes(sermonSearch.toLowerCase()))} /> : <div className="empty-library">
-            <div className="play-ring"><Play size={22} /></div>
-            <strong>{sermonSearch ? 'No matching sermons yet' : 'Sermon library coming soon'}</strong>
-            <p>{sermonSearch ? 'Try another search when messages have been published.' : 'Sermon videos and YouTube links will appear here when published by the church.'}</p>
-          </div>}
+          {filteredSermons.length > 0 ? (
+            <PublicSermonCards items={filteredSermons} />
+          ) : (
+            <div className="empty-library">
+              <div className="play-ring">
+                <Play size={22} />
+              </div>
+              <strong>
+                {sermonSearch ? 'No matching sermons yet' : 'Sermon library coming soon'}
+              </strong>
+              <p>
+                {sermonSearch
+                  ? 'Try another search when messages have been published.'
+                  : 'Sermon videos and TikTok links will appear here when published by the church.'}
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="live-section section-pad" id="live">
@@ -409,12 +515,7 @@ function App() {
               Thank you for visiting CCC New Glory International. Please check
               back during our next worship service.
             </p>
-            <a
-              className="btn btn-outline"
-              href="https://www.facebook.com/share/1C4Wu79e7P/?mibextid=wwXIfr"
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="btn btn-gold" href={facebookUrl} target="_blank" rel="noreferrer">
               Visit Facebook <Facebook size={17} />
             </a>
           </div>
@@ -442,11 +543,22 @@ function App() {
               church family.
             </p>
           </div>
-          {publicContent.photos.length > 0 ? <PublicGalleryGrid items={publicContent.photos} /> : <div className="gallery-empty">
-            <Camera size={30} />
-            <strong>Church memories will be shared here.</strong>
-            <span>Photos from Sunday services, praise and worship, thanksgiving and special programmes will appear in this gallery.</span>
-          </div>}
+          {publicContent.photos.length > 0 ? (
+            <PublicGalleryGrid
+  items={publicContent.photos.filter(
+    photo => String(photo.category || '').trim().toLowerCase() !== 'history'
+  )}
+/>
+          ) : (
+            <div className="gallery-empty">
+              <Camera size={30} />
+              <strong>Church memories will be shared here.</strong>
+              <span>
+                Photos from Sunday services, praise and worship, thanksgiving
+                and special programmes will appear in this gallery.
+              </span>
+            </div>
+          )}
         </section>
 
         <section className="visit-section" id="contact">
@@ -460,7 +572,7 @@ function App() {
           <p>We warmly welcome you to worship and fellowship with us.</p>
           <a
             className="btn btn-gold"
-            href="https://www.google.com/maps/search/?api=1&query=51%2C%20Adisa%20Akintoye%20Street%2C%20Ketu%2C%20Lagos%2C%20Nigeria"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(churchAddress)}`}
             target="_blank"
             rel="noreferrer"
           >
@@ -477,13 +589,17 @@ function App() {
               to welcoming you.
             </h2>
           </div>
+
           <div className="contact-detail">
             <MapPin />
             <div>
               <strong>Our address</strong>
-              <span>{address}</span>
+              <span>{churchAddress}</span>
+              <a href="mailto:newgloryinternationalmedia@gmail.com">
+             <Mail size={15} /> newgloryinternationalmedia@gmail.com
+             </a>
               <a
-                href="https://www.google.com/maps/search/?api=1&query=51%2C%20Adisa%20Akintoye%20Street%2C%20Ketu%2C%20Lagos%2C%20Nigeria"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(churchAddress)}`}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -491,18 +607,37 @@ function App() {
               </a>
             </div>
           </div>
+
           <div className="contact-detail">
             <Phone />
             <div>
               <strong>Phone & WhatsApp</strong>
-              <span>Contact details to be provided</span>
+              {churchPhone ? (
+                <a href={`tel:${churchPhone.replace(/[^\d+]/g, '')}`}>{churchPhone}</a>
+              ) : (
+                <span>Phone number will be added by the church administrator</span>
+              )}
+              {churchWhatsapp && (
+                <a
+                  className="whatsapp-link"
+                  href={`https://wa.me/${churchWhatsapp.replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={15} /> WhatsApp the church
+                </a>
+              )}
             </div>
           </div>
+
           <div className="contact-detail">
             <Mail />
             <div>
               <strong>Email & social media</strong>
-              <a href="https://www.facebook.com/share/1C4Wu79e7P/?mibextid=wwXIfr" target="_blank" rel="noreferrer">
+              <a href="mailto:newgloryinternationalmedia@gmail.com">
+  <Mail size={15} /> newgloryinternationalmedia@gmail.com
+</a>
+              <a href={facebookUrl} target="_blank" rel="noreferrer">
                 <Facebook size={15} /> Visit our Facebook page <ExternalLink size={13} />
               </a>
             </div>
@@ -510,18 +645,8 @@ function App() {
         </section>
 
         <PublicContactForm />
-        <section className="admin-note">
-          <div className="admin-note-icon">
-            <ShieldCheck />
-          </div>
-          <div>
-            <strong>Church website administration</strong>
-            <p>
-              Church administrators can securely manage website content, media, services and messages from the protected dashboard.
-            </p>
-          </div>
-          <a className="setup-tag" href="/admin">ADMIN LOGIN →</a>
-        </section>
+
+       
       </main>
 
       <footer className="footer">
@@ -533,6 +658,7 @@ function App() {
               forward to welcoming you.
             </p>
           </div>
+
           <div className="footer-links">
             <strong>EXPLORE</strong>
             {navItems.slice(0, 5).map(([label, id]) => (
@@ -541,12 +667,39 @@ function App() {
               </a>
             ))}
           </div>
+
           <div className="footer-links">
             <strong>CONNECT</strong>
-            <span>{address}</span>
-            <span>Phone: To be provided</span>
-            <a href="https://www.facebook.com/share/1C4Wu79e7P/?mibextid=wwXIfr" target="_blank" rel="noreferrer"><Facebook size={15} /> Facebook page</a>
+            <span>{churchAddress}</span>
+            <a href="mailto:newgloryinternationalmedia@gmail.com">
+            <Mail size={15} /> newgloryinternationalmedia@gmail.com
+            </a>
+            {churchPhone && (
+              <a href={`tel:${churchPhone.replace(/[^\d+]/g, '')}`}>
+                <Phone size={15} /> {churchPhone}
+              </a>
+            )}
+            {churchWhatsapp && (
+              <a
+                href={`https://wa.me/${churchWhatsapp.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={15} /> WhatsApp the church
+              </a>
+            )}
+            <a href={facebookUrl} target="_blank" rel="noreferrer">
+              <Facebook size={15} /> Facebook page
+            </a>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(churchAddress)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MapPin size={15} /> Get directions
+            </a>
           </div>
+
           <div className="footer-links">
             <strong>JOIN US</strong>
             <a href="#services">Worship with us</a>
@@ -555,26 +708,19 @@ function App() {
             <a href="#contact">Plan your visit</a>
           </div>
         </div>
+
         <div className="footer-bottom">
           <span>© 2026 CCC New Glory International. All Rights Reserved.</span>
           <span>ROOTED IN FAITH · UNITED IN LOVE</span>
+          
         </div>
       </footer>
-      {notice && (
-        <div className="notice" role="status">
-          {notice}
-          <button onClick={() => setNotice('')} aria-label="Dismiss">
-            <X size={16} />
-          </button>
-        </div>
+
+      {showBackTop && (
+        <button className="back-top" onClick={() => goTo('home')} aria-label="Back to top">
+          ↑
+        </button>
       )}
-      <button
-        className="back-top"
-        onClick={() => goTo('home')}
-        aria-label="Back to top"
-      >
-        ↑
-      </button>
     </div>
   );
 }
